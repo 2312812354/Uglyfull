@@ -3,7 +3,7 @@ import { diagnosisOf, nicknameOf, recipeOf } from "./gameState.js";
 import { getStickerDataUrl, portraitUrl, saveSticker, setReportContext } from "./capture.js";
 import { publicUrl } from "./publicUrl.js";
 
-const INVITE_URL = "https://2312812354.github.io/Uglyfull/";
+const INVITE_URL = "xxx";
 
 export function bindSettle() {
   const overlay = document.getElementById("settle");
