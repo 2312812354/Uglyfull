@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>喂饱丑娃</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game"></canvas>
+
+      <header class="topbar">
+        <p class="brand">喂饱丑娃</p>
+        <p id="feed-count" class="count">点角色再喂</p>
+        <button id="btn-mode" type="button">减脂模式</button>
+        <label class="track-pick">蹦迪曲
+          <select id="dance-track"></select>
+        </label>
+        <button id="btn-mute" type="button">静音</button>
+        <button id="btn-pull" type="button">拉回选中</button>
+        <button id="btn-reset-view" type="button">复位视角</button>
+        <div id="spawn-dock">
+          <p>添加角色</p>
+          <div id="spawn-list"></div>
+          <button id="btn-remove" type="button">移除选中</button>
+        </div>
+      </header>
+
+      <aside id="sticker-wrap">
+        <canvas id="sticker" width="256" height="256"></canvas>
+        <p>选中表情</p>
+      </aside>
+      <p id="view-hint">拖鼠标转向 · 按住 Shift 朝镜头方向飞 · 双击角色进第一人称（WASD 走路，1～8 发射） · 拖角色移动</p>
+      <div id="crosshair" hidden></div>
+      <div id="subtitle"></div>
+      <div id="food-bar"></div>
+
+      <div id="settle" hidden>
+        <article class="card">
+          <p class="card-kicker" id="settle-who">投喂报告</p>
+          <h1 id="settle-title"></h1>
+          <p id="settle-diag"></p>
+          <p class="card-kicker">投喂配方</p>
+          <ul id="settle-recipe"></ul>
+          <p class="card-kicker">人物变化</p>
+          <div class="change-row">
+            <figure class="change-shot">
+              <img id="settle-before" alt="原貌" />
+              <figcaption>原貌</figcaption>
+            </figure>
+            <span class="change-arrow" aria-hidden="true">→</span>
+            <figure class="change-shot">
+              <img id="settle-after" alt="喂饱后" />
+              <figcaption>喂饱后</figcaption>
+            </figure>
+          </div>
+          <p class="card-kicker">邀请朋友来玩</p>
+          <div class="invite-row">
+            <input id="invite-link" type="text" readonly value="https://2312812354.github.io/Uglyfull/" />
+            <button id="btn-copy-invite" type="button">复制链接</button>
+          </div>
+          <div class="card-actions">
+            <button id="btn-save-card" type="button">保存为图片</button>
+            <button id="btn-sticker" type="button">表情包</button>
+            <button id="btn-again" type="button">收下</button>
+          </div>
+        </article>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

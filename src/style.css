@@ -1,0 +1,551 @@
+:root {
+  --ink: #1a120c;
+  --paper: #f3ead8;
+  --wood: #8a5a32;
+  --accent: #c45c26;
+  font-family: "Songti SC", "Noto Serif SC", "Source Han Serif SC", serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.topbar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.topbar button,
+.topbar select,
+.track-pick,
+.char-pick {
+  pointer-events: auto;
+}
+
+.track-pick {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.track-pick select {
+  font: inherit;
+  border: 2px solid var(--ink);
+  background: #fff8ee;
+  padding: 4px 8px;
+}
+
+.char-pick {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.char-pick select {
+  font: inherit;
+  border: 2px solid var(--ink);
+  background: #fff8ee;
+  padding: 4px 8px;
+}
+
+#view-hint {
+  position: absolute;
+  left: 50%;
+  top: 56px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.5;
+  pointer-events: none;
+  text-align: center;
+  max-width: 70vw;
+}
+
+#sticker-wrap {
+  position: absolute;
+  top: 52px;
+  right: 14px;
+  width: 108px;
+  pointer-events: none;
+  text-align: center;
+}
+
+#sticker {
+  display: block;
+  width: 108px;
+  height: 108px;
+  image-rendering: auto;
+}
+
+#sticker-wrap p {
+  margin: 4px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  opacity: 0.55;
+}
+
+.brand {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.count {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.7;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 2px solid var(--ink);
+  background: #fff8ee;
+  color: var(--ink);
+  padding: 6px 14px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+#crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+#crosshair:not([hidden]) {
+  display: block;
+}
+
+#crosshair::before,
+#crosshair::after {
+  content: "";
+  position: absolute;
+  background: #fff;
+  box-shadow: 0 0 0 1px #1a120c;
+}
+
+#crosshair::before {
+  left: 50%;
+  top: 0;
+  width: 2px;
+  height: 100%;
+  margin-left: -1px;
+}
+
+#crosshair::after {
+  top: 50%;
+  left: 0;
+  height: 2px;
+  width: 100%;
+  margin-top: -1px;
+}
+
+.food-fly {
+  position: fixed;
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  pointer-events: none;
+  z-index: 40;
+  filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35));
+}
+
+#subtitle {
+  position: absolute;
+  left: 50%;
+  top: 18%;
+  transform: translateX(-50%) translateY(-8px);
+  font-size: clamp(22px, 4vw, 36px);
+  font-weight: 800;
+  color: #fff;
+  text-shadow:
+    3px 3px 0 #000,
+    -2px 2px 0 #000,
+    2px -2px 0 #000,
+    -2px -2px 0 #000;
+  opacity: 0;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+#subtitle.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  transition: opacity 0.12s linear, transform 0.12s ease-out;
+}
+
+#spawn-dock {
+  position: static;
+  transform: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+  background: rgb(255 248 238 / 0.92);
+  border: 2px solid var(--ink);
+  padding: 0 8px;
+  box-shadow: 3px 3px 0 var(--ink);
+  max-width: none;
+  margin-left: auto;
+}
+
+#spawn-dock p {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+#spawn-list {
+  display: flex;
+  flex-direction: row;
+  gap: 6px;
+  overflow-x: auto;
+}
+
+#spawn-list button,
+#btn-remove {
+  width: auto;
+  flex: 0 0 auto;
+  font-size: 12px;
+  padding: 6px 10px;
+  box-shadow: 2px 2px 0 var(--ink);
+  white-space: nowrap;
+}
+
+#btn-remove {
+  margin-top: 0;
+}
+
+.name-tag {
+  pointer-events: auto;
+}
+
+.name-tag input {
+  width: 92px;
+  font: 13px/1.2 "Songti SC", "Noto Serif SC", serif;
+  text-align: center;
+  border: 2px solid #1a120c;
+  background: #fff8ee;
+  padding: 3px 6px;
+  opacity: 0.85;
+}
+
+.name-tag.on input {
+  outline: 2px solid #c45c26;
+  opacity: 1;
+}
+
+.thought {
+  position: relative;
+  pointer-events: none;
+  transform: translate(12px, -8px);
+}
+
+.thought-cloud {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 64px;
+  padding: 8px 10px 7px;
+  background: #fff;
+  border: 2px solid #1a120c;
+  border-radius: 22px;
+  box-shadow: 2px 2px 0 #1a120c;
+}
+
+.thought-cloud img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.thought-cloud span {
+  font-size: 11px;
+  white-space: nowrap;
+  color: #1a120c;
+}
+
+.thought-puff {
+  position: absolute;
+  background: #fff;
+  border: 2px solid #1a120c;
+  border-radius: 50%;
+}
+
+.thought-puff-a {
+  width: 12px;
+  height: 12px;
+  left: 6px;
+  bottom: -10px;
+}
+
+.thought-puff-b {
+  width: 8px;
+  height: 8px;
+  left: 0;
+  bottom: -18px;
+}
+
+#food-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 12px 12px 16px;
+  background: linear-gradient(to top, #2b1c12 70%, transparent);
+}
+
+.food-item {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 76px;
+  padding: 8px 8px 10px;
+}
+
+.food-hotkey {
+  position: absolute;
+  top: 2px;
+  left: 6px;
+  font-size: 10px;
+  opacity: 0.55;
+}
+
+.food-pic {
+  display: none;
+  width: 36px;
+  height: 36px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #1a120c;
+}
+
+.food-item.has-pic .food-pic {
+  display: block;
+}
+
+.food-item.has-pic .food-swatch {
+  display: none;
+}
+
+.food-swatch {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #1a120c;
+}
+
+.food-name {
+  font-size: 12px;
+}
+
+.food-ghost {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff8ee;
+  border: 2px solid #1a120c;
+  padding: 6px 10px;
+  font-size: 14px;
+}
+
+.food-ghost .food-pic {
+  display: block;
+}
+
+#settle {
+  position: absolute;
+  inset: 0;
+  background: rgb(26 18 12 / 0.55);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+#settle[hidden] {
+  display: none;
+}
+
+.card {
+  width: min(560px, 100%);
+  max-height: 92vh;
+  overflow: auto;
+  background: #fff8ee;
+  border: 3px solid var(--ink);
+  padding: 22px 22px 18px;
+  box-shadow: 8px 8px 0 var(--ink);
+}
+
+.card h1 {
+  margin: 0 0 10px;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.card-kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  opacity: 0.55;
+}
+
+#settle-diag {
+  margin: 0 0 18px;
+  line-height: 1.55;
+}
+
+#settle-recipe {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, auto);
+  gap: 8px;
+}
+
+.recipe-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px 6px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  text-align: center;
+}
+
+.recipe-cell.skipped {
+  opacity: 0.45;
+}
+
+.recipe-cell img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.recipe-cell span {
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.change-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.change-shot {
+  margin: 0;
+  padding: 8px;
+  background: #fff;
+  border: 2px solid var(--ink);
+  text-align: center;
+}
+
+.change-shot img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background:
+    repeating-conic-gradient(#efe6d4 0% 25%, #fff 0% 50%)
+    0 0 / 14px 14px;
+}
+
+.change-shot figcaption {
+  margin-top: 6px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  opacity: 0.6;
+}
+
+.change-arrow {
+  font-size: 22px;
+  font-weight: 700;
+  opacity: 0.55;
+}
+
+.invite-row {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+#invite-link {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+  border: 2px solid var(--ink);
+  background: #fff;
+  padding: 6px 8px;
+}
+
+#btn-copy-invite {
+  flex: 0 0 auto;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
