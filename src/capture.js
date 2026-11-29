@@ -1,4 +1,5 @@
 import { publicUrl } from "./publicUrl.js";
+import { offerPng } from "./shareImage.js";
 
 let handle = null;
 let stickerShot = null;
@@ -71,15 +72,16 @@ export function composeShot(shot, name) {
   return out;
 }
 
-function download(dataUrl, name) {
-  const a = document.createElement("a");
-  a.href = dataUrl;
-  a.download = name;
-  a.click();
-}
-
 export function saveSticker() {
   const shot = stickerShot;
-  if (!shot) return;
-  download(shot.toDataURL("image/png"), "喂饱丑娃-表情包.png");
+  if (!shot) return Promise.resolve("empty");
+  return new Promise((resolve) => {
+    shot.toBlob(async (blob) => {
+      if (!blob) {
+        resolve("empty");
+        return;
+      }
+      resolve(await offerPng(blob, "喂饱丑娃-表情包.png"));
+    }, "image/png");
+  });
 }

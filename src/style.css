@@ -15,14 +15,27 @@ body,
 #app {
   margin: 0;
   height: 100%;
+  height: 100dvh;
   background: var(--paper);
   color: var(--ink);
+}
+
+#stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 #game {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+}
+
+.touch-only {
+  display: none;
 }
 
 .topbar {
@@ -408,6 +421,7 @@ button:disabled {
 #settle {
   position: absolute;
   inset: 0;
+  z-index: 80;
   background: rgb(26 18 12 / 0.55);
   display: grid;
   place-items: center;
@@ -548,4 +562,396 @@ button:disabled {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.food-item.picked {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
+
+#boot,
+#guide,
+#img-preview {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: rgb(26 18 12 / 0.55);
+  padding: 24px;
+}
+
+#img-preview {
+  z-index: 90;
+  position: fixed;
+}
+
+#boot[hidden],
+#guide[hidden],
+#img-preview[hidden] {
+  display: none;
+}
+
+#boot p,
+#guide article,
+#img-preview {
+  color: var(--ink);
+}
+
+#boot p {
+  color: #fff8ee;
+  font-size: 18px;
+}
+
+#guide article {
+  width: min(360px, 100%);
+  background: #fff8ee;
+  border: 3px solid var(--ink);
+  padding: 20px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+#guide article > p:first-child {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+#guide .guide-h {
+  margin: 12px 0 4px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+#guide ul {
+  margin: 0;
+  padding-left: 1.15em;
+  line-height: 1.55;
+  font-size: 14px;
+}
+
+#guide article button {
+  margin-top: 16px;
+  width: 100%;
+}
+
+#img-preview {
+  grid-template-rows: auto 1fr auto;
+  gap: 12px;
+}
+
+#img-preview-cap {
+  margin: 0;
+  color: #fff8ee;
+  text-align: center;
+}
+
+#img-preview-pic {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+  background: #fff8ee;
+  justify-self: center;
+}
+
+#settings-mask {
+  position: absolute;
+  inset: 0;
+  z-index: 24;
+  background: rgb(26 18 12 / 0.4);
+}
+
+#settings-mask[hidden] {
+  display: none;
+}
+
+html.is-touch {
+  overscroll-behavior: none;
+}
+
+html.is-touch #app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+html.is-touch #stage {
+  flex: 1 1 0;
+  width: 100%;
+  height: 0;
+  min-height: 0;
+  overflow: visible;
+}
+
+html.is-touch #game {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+html.is-touch .touch-only {
+  display: inline-flex;
+}
+
+html.is-touch #touch-hint {
+  display: block !important;
+  position: absolute;
+  left: 50%;
+  top: calc(12px + env(safe-area-inset-top));
+  transform: translateX(-50%);
+  margin: 52px 0 0;
+  font-size: 13px;
+  opacity: 0.65;
+  pointer-events: none;
+  text-align: center;
+  max-width: 80vw;
+}
+
+html.is-touch .desk-only {
+  display: none !important;
+}
+
+html.is-touch .topbar {
+  top: env(safe-area-inset-top);
+  left: 10px;
+  right: 10px;
+  z-index: 26;
+  gap: 8px;
+}
+
+html.is-touch .brand {
+  font-size: 18px;
+}
+
+html.is-touch .count {
+  font-size: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+html.is-touch #btn-touch-remove,
+html.is-touch #btn-settings {
+  margin-left: 0;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+html.is-touch #btn-touch-remove {
+  margin-left: auto;
+}
+
+html.is-touch #hud-tools {
+  display: none;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 28;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  background: #fff8ee;
+  border: 3px solid var(--ink);
+  padding: 14px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+html.is-touch.settings-open #hud-tools {
+  display: flex;
+}
+
+html.is-touch #hud-tools .track-pick,
+html.is-touch #hud-tools button {
+  width: 100%;
+  justify-content: space-between;
+}
+
+html.is-touch #food-bar {
+  position: relative;
+  left: auto;
+  right: auto;
+  bottom: auto;
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: repeat(2, auto);
+  justify-content: stretch;
+  overflow: visible;
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
+  gap: 6px 8px;
+  touch-action: none;
+  z-index: 5;
+  background: #2b1c12;
+}
+
+html.is-touch .food-item {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 4px 8px;
+  gap: 4px;
+}
+
+html.is-touch .food-pic,
+html.is-touch .food-swatch {
+  width: 44px;
+  height: 44px;
+}
+
+html.is-touch .food-name {
+  font-size: 12px;
+}
+
+html.is-touch .food-hotkey {
+  display: none;
+}
+
+html.is-touch #subtitle {
+  top: 22%;
+  white-space: normal;
+  max-width: 86vw;
+  text-align: center;
+  font-size: clamp(18px, 5vw, 28px);
+}
+
+html.is-touch #settle {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  padding: calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom));
+  align-items: start;
+}
+
+html.is-touch .name-tag {
+  pointer-events: auto;
+}
+
+html.is-touch .name-tag input {
+  width: 80px;
+  font-size: 16px;
+  padding: 4px 6px;
+  pointer-events: auto;
+}
+
+html.is-touch .thought {
+  transform: none;
+}
+
+html.is-touch .thought-cloud {
+  min-width: 48px;
+  padding: 5px 7px 4px;
+  gap: 2px;
+}
+
+html.is-touch .thought-cloud img {
+  width: 28px;
+  height: 28px;
+}
+
+html.is-touch .thought-cloud span {
+  font-size: 10px;
+}
+
+html.is-touch .thought-left .thought-puff-a {
+  left: auto;
+  right: 6px;
+}
+
+html.is-touch .thought-left .thought-puff-b {
+  left: auto;
+  right: 0;
+}
+
+html.is-touch .card {
+  width: 100%;
+  max-height: 100%;
+  padding: 16px 14px 14px;
+}
+
+html.is-touch .card h1 {
+  font-size: 22px;
+}
+
+html.is-touch .recipe-cell {
+  padding: 6px 2px 4px;
+}
+
+html.is-touch .recipe-cell img {
+  width: 36px;
+  height: 36px;
+}
+
+html.is-touch .card-actions {
+  position: sticky;
+  bottom: 0;
+  background: #fff8ee;
+  padding-top: 8px;
+  justify-content: stretch;
+}
+
+html.is-touch .card-actions button {
+  flex: 1;
+  padding: 10px 8px;
+}
+
+html.is-touch #btn-share-card {
+  display: inline-flex;
+  justify-content: center;
+}
+
+.slot-plus {
+  pointer-events: none;
+  font-size: 13px;
+  letter-spacing: 0.16em;
+  color: #5a4636;
+  background: rgb(255 248 238 / 0.88);
+  border: 2px solid #1a120c;
+  padding: 4px 10px;
+  opacity: 0.9;
+}
+
+#char-pick,
+#confirm-del {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  background: rgb(26 18 12 / 0.5);
+  padding: 24px;
+}
+
+#char-pick[hidden],
+#confirm-del[hidden] {
+  display: none;
+}
+
+#char-pick article,
+#confirm-del article {
+  width: min(360px, 100%);
+  background: #fff8ee;
+  border: 3px solid var(--ink);
+  padding: 18px;
+  box-shadow: 6px 6px 0 var(--ink);
+}
+
+#char-pick-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+#char-pick-list button,
+.sheet-actions button {
+  width: 100%;
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
 }

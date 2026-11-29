@@ -1,12 +1,13 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
+import { CSS2DObject, CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { setCaptureHandle } from "./capture.js";
-import { tickWorld, pickActor, selectActor, selectedActor, listActors } from "./world.js";
+import { tickWorld, pickActor, selectActor, selectedActor, listActors, TOUCH_SLOTS, actorInSlot } from "./world.js";
 import { paint as paintSticker } from "./sticker.js";
 import { isEndless } from "./gameState.js";
 import { setDanceMusicActive } from "./audio.js";
+import { isTouch } from "./device.js";
 
 export async function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({
@@ -15,9 +16,9 @@ export async function createScene(canvas) {
     alpha: true,
     preserveDrawingBuffer: true,
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
   renderer.setClearColor(0xe8dcc4, 1);
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !isTouch;
 
   const labelRenderer = new CSS2DRenderer();
   labelRenderer.setSize(canvas.clientWidth, canvas.clientHeight);
@@ -29,8 +30,8 @@ export async function createScene(canvas) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xe8dcc4, 8, 18);
 
-  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
-  camera.position.set(0, 2.1, 5.2);
+  const camera = new THREE.PerspectiveCamera(isTouch ? 48 : 32, 1, 0.1, 80);
+  camera.position.set(0, isTouch ? 3.55 : 2.1, isTouch ? 7.35 : 5.2);
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -115,17 +116,45 @@ export async function createScene(canvas) {
   floor.receiveShadow = true;
   scene.add(floor);
 
+  const slotPads = [];
+  if (isTouch) {
+    TOUCH_SLOTS.forEach((pos, i) => {
+      const pad = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.58, 1.32),
+        new THREE.MeshStandardMaterial({
+          color: 0xc4a574,
+          roughness: 0.92,
+          metalness: 0,
+        })
+      );
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(pos.x, 0.012, pos.z);
+      pad.userData.slotIndex = i;
+      scene.add(pad);
+      const plus = document.createElement("div");
+      plus.className = "slot-plus";
+      plus.textContent = "添加";
+      const plusObj = new CSS2DObject(plus);
+      plusObj.position.set(pos.x, 0.04, pos.z);
+      scene.add(plusObj);
+      pad.userData.plus = plus;
+      slotPads.push(pad);
+    });
+  }
+
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.enablePan = true;
+  controls.enabled = !isTouch;
+  controls.enablePan = !isTouch;
   controls.minDistance = 1.6;
   controls.maxDistance = 14;
   controls.minPolarAngle = 0.08;
   controls.maxPolarAngle = Math.PI - 0.18;
   controls.keys = { LEFT: "", UP: "", RIGHT: "", BOTTOM: "" };
-  controls.target.set(0, 0.55, 0);
+  controls.target.set(0, isTouch ? 0.42 : 0.55, isTouch ? -0.15 : 0);
   controls.update();
+  if (isTouch) camera.lookAt(controls.target);
 
   const homeCam = camera.position.clone();
   const homeTarget = controls.target.clone();
@@ -176,7 +205,7 @@ export async function createScene(canvas) {
   window.addEventListener(
     "keydown",
     (e) => {
-      if (typing()) return;
+      if (isTouch || typing()) return;
       keys.add(e.code);
       if (e.code === "Escape") exitFps();
       if (["KeyW", "KeyA", "KeyS", "KeyD"].includes(e.code)) e.preventDefault();
@@ -229,6 +258,7 @@ export async function createScene(canvas) {
     "pointerdown",
     (e) => {
       if (e.button !== 0) return;
+      if (isTouch) return;
       if (fpsActor) {
         if (document.pointerLockElement !== canvas) canvas.requestPointerLock?.();
         return;
@@ -280,15 +310,46 @@ export async function createScene(canvas) {
     canvas.style.cursor = "";
     if (e && canvas.hasPointerCapture?.(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
   }
+  let tapStart = null;
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!isTouch || e.button !== 0) return;
+    tapStart = { x: e.clientX, y: e.clientY };
+  });
   canvas.addEventListener("pointerup", endDrag);
-  canvas.addEventListener("pointercancel", endDrag);
-  canvas.addEventListener("click", (e) => {
-    if (fpsActor) return;
+  canvas.addEventListener("pointercancel", (e) => {
+    tapStart = null;
+    endDrag(e);
+  });
+  canvas.addEventListener("pointerup", (e) => {
+    if (!isTouch || !tapStart) return;
+    const dx = e.clientX - tapStart.x;
+    const dy = e.clientY - tapStart.y;
+    tapStart = null;
+    if (Math.hypot(dx, dy) > 16) return;
     const found = pick(e);
-    if (found) selectActor(found.actor);
+    if (found) {
+      selectActor(found.actor);
+      api.onStageTap?.({ actor: found.actor, slot: found.actor.slotIndex });
+      return;
+    }
+    setPointer(e);
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(slotPads, false);
+    const slot = hits[0]?.object?.userData?.slotIndex;
+    if (slot == null) return;
+    api.onStageTap?.({ actor: null, slot });
+  });
+  canvas.addEventListener("click", (e) => {
+    if (isTouch || fpsActor) return;
+    const found = pick(e);
+    if (found) {
+      selectActor(found.actor);
+      api.onPickActor?.(found.actor);
+    }
   });
   canvas.addEventListener("dblclick", (e) => {
     e.preventDefault();
+    if (isTouch) return;
     endDrag(e);
     const found = pick(e);
     if (found) enterFps(found.actor);
@@ -304,6 +365,17 @@ export async function createScene(canvas) {
     camera.updateProjectionMatrix();
   }
   window.addEventListener("resize", resize);
+  if (typeof ResizeObserver !== "undefined") {
+    new ResizeObserver(resize).observe(canvas);
+  }
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    const boot = document.getElementById("boot");
+    if (boot) {
+      boot.hidden = false;
+      boot.innerHTML = "<p>画面中断了，请刷新页面</p>";
+    }
+  });
   resize();
 
   const goneQueue = [];
@@ -316,7 +388,7 @@ export async function createScene(canvas) {
     if (fpsActor && (fpsActor.gone || fpsActor.unit.flying)) exitFps();
 
     const shiftHeld = keys.has("ShiftLeft") || keys.has("ShiftRight");
-    const flyingCam = !fpsActor && !dragging && !typing() && shiftHeld;
+    const flyingCam = !isTouch && !fpsActor && !dragging && !typing() && shiftHeld;
     if (flyingCam) {
       controls.enableRotate = false;
       controls.enablePan = false;
@@ -329,7 +401,7 @@ export async function createScene(canvas) {
       }
     } else if (!fpsActor) {
       controls.enableRotate = true;
-      controls.enablePan = true;
+      controls.enablePan = !isTouch;
     }
 
     if (fpsActor && !typing()) {
@@ -365,11 +437,19 @@ export async function createScene(canvas) {
       camera.rotation.set(lookPitch, lookYaw, 0, "YXZ");
     }
 
-    const sel = selectedActor();
-    if (sel) paintSticker(sel.display.A, sel.display.B, sel.display.C, sel.display.D, now / 1000);
-    else paintSticker(0, 0, 0, 0, 0);
+    if (!isTouch) {
+      const sel = selectedActor();
+      if (sel) paintSticker(sel.display.A, sel.display.B, sel.display.C, sel.display.D, now / 1000);
+      else paintSticker(0, 0, 0, 0, 0);
+    }
     tickClub(now / 1000);
-    if (!fpsActor && !flyingCam) controls.update();
+    if (isTouch) {
+      for (const pad of slotPads) {
+        const taken = !!actorInSlot(pad.userData.slotIndex);
+        if (pad.userData.plus) pad.userData.plus.style.opacity = taken ? "0" : "1";
+      }
+    }
+    if (!fpsActor && !flyingCam && !isTouch) controls.update();
     renderer.render(scene, camera);
     labelRenderer.render(scene, camera);
     requestAnimationFrame(loop);
@@ -475,7 +555,7 @@ export async function createScene(canvas) {
       fill.intensity = fillI;
       scene.fog = fog;
       renderer.setClearColor(prevC, prevA);
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, isTouch ? 1.5 : 2));
       resize();
       renderer.render(scene, camera);
       return copy;
@@ -488,6 +568,8 @@ export async function createScene(canvas) {
     camera,
     renderer,
     onFpsShoot: null,
+    onPickActor: null,
+    onStageTap: null,
     takeGone() {
       return goneQueue.splice(0, goneQueue.length);
     },
@@ -532,7 +614,8 @@ export async function createScene(canvas) {
       exitFps();
       camera.position.copy(homeCam);
       controls.target.copy(homeTarget);
-      controls.update();
+      if (isTouch) camera.lookAt(controls.target);
+      else controls.update();
     },
     frameActor(actor) {
       if (!actor) return;

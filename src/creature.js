@@ -2,8 +2,9 @@ import * as THREE from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DEFAULT_INFLATE, foodById } from "./config.js";
-import { createUnitState } from "./gameState.js";
+import { createUnitState, emit, isEndless } from "./gameState.js";
 import { publicUrl } from "./publicUrl.js";
+import { isTouch } from "./device.js";
 
 const PROP_NAME = /broom|brush|mop|dustpan|扫|刷|weapon|prop|tool|stick|刀|枪/i;
 const loader = new GLTFLoader();
@@ -53,18 +54,22 @@ const VERTEX_MORPH = `{
   worldP.xyz += worldN * (cheekFat * wCk * outie * uHeight * 0.15);
 
   transformed = (inverse(modelMatrix) * worldP).xyz;
-  float pear = wBelly * limbKill;
-  transformed.x *= 1.0 + uB * 0.22 * pear;
-  transformed.z *= 1.0 + uB * 0.18 * pear;
+  float pear = max(wBelly * limbKill, 0.22);
+  transformed.x *= 1.0 + uB * 0.38 * pear;
+  transformed.z *= 1.0 + uB * 0.28 * pear;
   transformed.y *= 1.0 + uC * 0.32;
   transformed.x += sin(uTime * 16.0) * uB * 0.018;
 }`;
+
+const YELLOW = new THREE.Color(1, 0.86, 0);
 
 function patchMaterial(mat, uniforms) {
   const m = mat.clone();
   m.metalness = 0;
   if (m.roughness < 0.35) m.roughness = 0.45;
   m.envMapIntensity = 0.35;
+  m.userData.baseColor = m.color.clone();
+  if (m.emissive) m.userData.baseEmissive = m.emissive.clone();
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uA = uniforms.uA;
     shader.uniforms.uB = uniforms.uB;
@@ -103,13 +108,23 @@ uniform float uA; uniform float uB; uniform float uC; uniform float uD;`
       "#include <color_fragment>",
       `#include <color_fragment>
 {
-  vec3 yellow = vec3(1.0, 0.82, 0.08);
-  diffuseColor.rgb = mix(diffuseColor.rgb, yellow, uB * 0.88);
+  float y = clamp(uB, 0.0, 1.0);
+  vec3 yellow = vec3(1.0, 0.88, 0.08);
+  diffuseColor.rgb = mix(diffuseColor.rgb, yellow, y * 0.42);
   diffuseColor.rgb *= mix(vec3(1.0), vec3(0.22, 0.18, 0.16), uC * 0.65);
 }`
     );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `#include <opaque_fragment>
+{
+  float y = clamp(uB, 0.0, 1.0);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.86, 0.05), y * 0.28);
+}
+`
+    );
   };
-  m.customProgramCacheKey = () => "ganfan-actor-v14-pace";
+  m.customProgramCacheKey = () => "ganfan-actor-v18-yellow";
   m.needsUpdate = true;
   return m;
 }
@@ -323,10 +338,14 @@ export class Actor {
     input.placeholder = "起个名字";
     input.addEventListener("input", () => {
       this.name = input.value.trim() || name;
+      emit();
     });
     input.addEventListener("pointerdown", (e) => e.stopPropagation());
+    input.addEventListener("pointerup", (e) => e.stopPropagation());
     wrap.appendChild(input);
     this.nameInput = input;
+    wrap.style.pointerEvents = "auto";
+    input.style.pointerEvents = "auto";
     const label = new CSS2DObject(wrap);
     label.position.set(0, 1.55, 0);
     root.add(label);
@@ -342,6 +361,19 @@ export class Actor {
     this.thoughtEl = thought;
     this.thought = thoughtObj;
     this.paintWant();
+    this.layoutHud();
+  }
+
+  layoutHud() {
+    if (!isTouch) return;
+    const i = this.slotIndex ?? 0;
+    const right = i % 2 === 1;
+    const back = i >= 2;
+    if (this.label) this.label.position.set(right ? 0.22 : -0.22, back ? 1.95 : 1.58, 0);
+    if (this.thought) {
+      this.thought.position.set(right ? 0.58 : -0.58, back ? 1.12 : 1.02, 0);
+      this.thoughtEl?.classList.toggle("thought-left", !right);
+    }
   }
 
   paintWant() {
@@ -352,6 +384,13 @@ export class Actor {
     img.src = publicUrl(`food/${encodeURI(food.pic || food.name)}.png`);
     img.alt = food.name;
     label.textContent = food.name;
+    this.syncThought();
+  }
+
+  syncThought() {
+    const hide = isEndless() || this.unit.dancing || this.unit.flying;
+    if (this.thoughtEl) this.thoughtEl.style.opacity = hide ? "0" : "";
+    if (this.thought) this.thought.visible = !hide;
   }
 
   setSelected(on) {
@@ -400,13 +439,27 @@ export class Actor {
   tick(dt, time) {
     const u = this.unit;
     this.display.A = damp(this.display.A, u.A / 100, 2.0, dt);
-    this.display.B = damp(this.display.B, u.B / 100, 3.6, dt);
+    this.display.B = damp(this.display.B, u.B / 100, 1.35, dt);
     this.display.C = damp(this.display.C, u.C / 100, 3.6, dt);
     this.display.D = damp(this.display.D, u.D / 100, 3.6, dt);
     this.uniforms.uA.value = this.display.A;
     this.uniforms.uB.value = this.display.B;
     this.uniforms.uC.value = this.display.C;
     this.uniforms.uD.value = this.display.D;
+    const yGlow = Math.min(1, this.display.B) * 0.4;
+    this.root.traverse((obj) => {
+      if (!obj.isMesh) return;
+      const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        if (mat.userData.baseColor) mat.color.copy(mat.userData.baseColor).lerp(YELLOW, yGlow);
+        if (mat.emissive) {
+          mat.emissive.setRGB(yGlow, 0.78 * yGlow, 0);
+          mat.emissiveIntensity = yGlow * 0.7;
+        }
+      }
+    });
+    this.syncThought();
     this.uniforms.uTime.value = time;
     this.uniforms.uBaseY.value = this.root.position.y;
     this.uniforms.uHeight.value = 1.28 * (this.root.scale.y / Math.max(this.baseScale.y, 0.0001));

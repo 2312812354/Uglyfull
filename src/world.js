@@ -1,6 +1,13 @@
 import { Actor, loadActorRoot } from "./creature.js";
 import { FEED_LIMIT, canFeedUnit, emit, feedUnit, isEndless } from "./gameState.js";
 
+export const TOUCH_SLOTS = [
+  { x: -1.02, z: 1.62 },
+  { x: 1.02, z: 1.62 },
+  { x: -1.02, z: -1.95 },
+  { x: 1.02, z: -1.95 },
+];
+
 const actors = [];
 let selectedId = null;
 const listeners = new Set();
@@ -29,16 +36,29 @@ export function selectActor(actor) {
   notify();
 }
 
-export async function addActor(preset, scene, indexHint = actors.length) {
+export function actorInSlot(slotIndex) {
+  return actors.find((a) => a.slotIndex === slotIndex && !a.gone) || null;
+}
+
+export async function addActor(preset, scene, indexHint = actors.length, slotIndex = null) {
   const root = await loadActorRoot(preset.url);
-  const x = ((indexHint % 5) - 2) * 1.35;
-  const z = -0.4 - Math.floor(indexHint / 5) * 1.2;
+  let x;
+  let z;
+  if (slotIndex != null && TOUCH_SLOTS[slotIndex]) {
+    x = TOUCH_SLOTS[slotIndex].x;
+    z = TOUCH_SLOTS[slotIndex].z;
+  } else {
+    x = ((indexHint % 5) - 2) * 1.35;
+    z = -0.4 - Math.floor(indexHint / 5) * 1.2;
+  }
   root.position.set(x, 0, z);
   const actor = new Actor({
     preset,
     root,
     name: preset.name,
   });
+  actor.slotIndex = slotIndex;
+  actor.layoutHud();
   actor.setPlace(x, 0, z);
   scene.add(root);
   actors.push(actor);

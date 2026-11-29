@@ -2,39 +2,92 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>喂饱丑娃</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="app">
-      <canvas id="game"></canvas>
+      <div id="stage">
+        <canvas id="game"></canvas>
+      </div>
 
       <header class="topbar">
         <p class="brand">喂饱丑娃</p>
         <p id="feed-count" class="count">点角色再喂</p>
-        <button id="btn-mode" type="button">减脂模式</button>
-        <label class="track-pick">蹦迪曲
-          <select id="dance-track"></select>
-        </label>
-        <button id="btn-mute" type="button">静音</button>
-        <button id="btn-pull" type="button">拉回选中</button>
-        <button id="btn-reset-view" type="button">复位视角</button>
-        <div id="spawn-dock">
-          <p>添加角色</p>
-          <div id="spawn-list"></div>
-          <button id="btn-remove" type="button">移除选中</button>
+        <button id="btn-touch-remove" class="touch-only" type="button">移除</button>
+        <button id="btn-settings" class="touch-only" type="button">设置</button>
+        <div id="hud-tools">
+          <button id="btn-close-settings" class="touch-only" type="button">完成</button>
+          <button id="btn-mode" type="button">减脂模式</button>
+          <label class="track-pick">蹦迪曲
+            <select id="dance-track"></select>
+          </label>
+          <button id="btn-mute" type="button">静音</button>
+          <button id="btn-pull" class="desk-only" type="button">拉回选中</button>
+          <button id="btn-reset-view" class="desk-only" type="button">复位视角</button>
+          <div id="spawn-dock" class="desk-only">
+            <p>添加角色</p>
+            <div id="spawn-list"></div>
+            <button id="btn-remove" type="button">移除选中</button>
+          </div>
         </div>
       </header>
+      <div id="settings-mask" hidden></div>
 
-      <aside id="sticker-wrap">
+      <aside id="sticker-wrap" class="desk-only">
         <canvas id="sticker" width="256" height="256"></canvas>
         <p>选中表情</p>
       </aside>
-      <p id="view-hint">拖鼠标转向 · 按住 Shift 朝镜头方向飞 · 双击角色进第一人称（WASD 走路，1～8 发射） · 拖角色移动</p>
+      <p id="view-hint" class="desk-only">拖鼠标转向 · 按住 Shift 朝镜头方向飞 · 双击角色进第一人称（WASD 走路，1～8 发射） · 拖角色移动</p>
+      <p id="touch-hint" class="touch-only">点格子选娃，再点食物投喂 · 空格加人</p>
       <div id="crosshair" hidden></div>
       <div id="subtitle"></div>
       <div id="food-bar"></div>
+
+      <div id="boot">
+        <p>丑娃正在上桌…</p>
+      </div>
+
+      <div id="guide" hidden>
+        <article>
+          <p>怎么玩</p>
+          <p class="guide-h">两种模式</p>
+          <ul>
+            <li>减脂：喂满 8 口出图</li>
+            <li>大胃袋：随便喂，吃饱开蹦迪派对</li>
+          </ul>
+          <p class="guide-h">操作</p>
+          <ul>
+            <li>点格子选娃，再点食物投喂</li>
+            <li>点空格加人，点名字改名</li>
+            <li>点「移除」删掉选中的娃</li>
+          </ul>
+          <p class="guide-h">音乐</p>
+          <ul>
+            <li>点「设置」选蹦迪曲，可关掉</li>
+          </ul>
+          <button id="btn-guide-ok" type="button">知道了</button>
+        </article>
+      </div>
+
+      <div id="char-pick" hidden>
+        <article>
+          <p>放到这个格子</p>
+          <div id="char-pick-list"></div>
+          <button id="btn-char-pick-cancel" type="button">取消</button>
+        </article>
+      </div>
+
+      <div id="confirm-del" hidden>
+        <article>
+          <p id="confirm-del-text">移除这个丑娃？</p>
+          <div class="sheet-actions">
+            <button id="btn-del-ok" type="button">移除</button>
+            <button id="btn-del-no" type="button">取消</button>
+          </div>
+        </article>
+      </div>
 
       <div id="settle" hidden>
         <article class="card">
@@ -61,11 +114,18 @@
             <button id="btn-copy-invite" type="button">复制链接</button>
           </div>
           <div class="card-actions">
-            <button id="btn-save-card" type="button">保存为图片</button>
-            <button id="btn-sticker" type="button">表情包</button>
+            <button id="btn-share-card" class="touch-only" type="button">分享</button>
+            <button id="btn-save-card" class="desk-only" type="button">保存为图片</button>
+            <button id="btn-sticker" class="desk-only" type="button">表情包</button>
             <button id="btn-again" type="button">收下</button>
           </div>
         </article>
+      </div>
+
+      <div id="img-preview" hidden>
+        <p id="img-preview-cap">长按图片保存并分享</p>
+        <img id="img-preview-pic" alt="保存图片" />
+        <button id="btn-preview-close" type="button">关闭</button>
       </div>
     </div>
     <script type="module" src="/src/main.js"></script>

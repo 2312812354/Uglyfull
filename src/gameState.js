@@ -44,14 +44,15 @@ export function modeLabel() {
 }
 
 export function isDisliked(foodId) {
+  if (isEndless()) return false;
   return state.dislikedIds.includes(foodId);
 }
 
 export function pickWant(exceptId) {
-  const pool = FOODS.filter((f) => !isDisliked(f.id) && f.id !== exceptId);
-  const fallback = FOODS.filter((f) => f.id !== exceptId);
-  const src = pool.length ? pool : fallback.length ? fallback : FOODS;
-  return src[Math.floor(Math.random() * src.length)].id;
+  const liked = FOODS.filter((f) => !isDisliked(f.id) && f.id !== exceptId);
+  const rest = FOODS.filter((f) => f.id !== exceptId);
+  const pool = liked.length ? liked : rest.length ? rest : FOODS;
+  return pool[Math.floor(Math.random() * pool.length)].id;
 }
 
 export function createUnitState() {
@@ -79,7 +80,8 @@ export function feedUnit(unit, foodId) {
   const food = foodById(foodId);
   if (!food) return null;
 
-  const disliked = isDisliked(foodId);
+  const wanted = foodId === unit.wantId;
+  const disliked = !wanted && isDisliked(foodId);
   let streak = unit.dislikedStreak[foodId] || 0;
 
   if (disliked) {

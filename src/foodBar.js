@@ -1,7 +1,8 @@
 import { allFoods } from "./gameState.js";
 import { publicUrl } from "./publicUrl.js";
+import { isTouch } from "./device.js";
 
-export function bindFoodBar({ onDrop }) {
+export function bindFoodBar({ onDrop, onPick }) {
   const bar = document.getElementById("food-bar");
   bar.innerHTML = "";
 
@@ -22,6 +23,13 @@ export function bindFoodBar({ onDrop }) {
   let ghost = null;
   let startX = 0;
   let startY = 0;
+  const slop = isTouch ? 24 : 12;
+
+  function markPicked(id) {
+    bar.querySelectorAll(".food-item").forEach((el) => {
+      el.classList.toggle("picked", el.dataset.id === id);
+    });
+  }
 
   function makeGhost(food, x, y) {
     ghost = document.createElement("div");
@@ -35,14 +43,20 @@ export function bindFoodBar({ onDrop }) {
 
   function end(x, y) {
     const food = dragging;
-    const tap = Math.hypot(x - startX, y - startY) < 12;
+    const tap = Math.hypot(x - startX, y - startY) < slop;
     if (ghost) ghost.remove();
     ghost = null;
     dragging = null;
     const fromBtn = document.querySelector(`.food-item[data-id="${food?.id}"]`);
     const r = fromBtn?.getBoundingClientRect();
     const from = r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x, y };
-    if (food) onDrop(food, { x, y, tap, from });
+    if (!food) return;
+    if (tap) {
+      if (!isTouch) markPicked(food.id);
+      onPick?.(food, from);
+      return;
+    }
+    onDrop(food, { x, y, tap, from });
   }
 
   bar.addEventListener("pointerdown", (e) => {
@@ -54,12 +68,15 @@ export function bindFoodBar({ onDrop }) {
     dragging = food;
     startX = e.clientX;
     startY = e.clientY;
-    makeGhost(food, e.clientX, e.clientY);
     btn.setPointerCapture(e.pointerId);
   });
 
   window.addEventListener("pointermove", (e) => {
-    if (!dragging || !ghost) return;
+    if (!dragging) return;
+    if (!ghost && Math.hypot(e.clientX - startX, e.clientY - startY) >= slop) {
+      makeGhost(dragging, e.clientX, e.clientY);
+    }
+    if (!ghost) return;
     ghost.style.left = `${e.clientX}px`;
     ghost.style.top = `${e.clientY}px`;
   });

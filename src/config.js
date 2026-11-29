@@ -130,20 +130,20 @@ function mulberry32(seed) {
   };
 }
 
-/** 每日 3～4 个忌口，同日不变。 */
+/** 每日 3 个忌口，8 样食物等概率，同日不变。 */
 export function dislikedForDate(iso = todayKey()) {
   let h = 2166136261;
   for (let i = 0; i < iso.length; i++) {
     h = Math.imul(h ^ iso.charCodeAt(i), 16777619);
   }
+  h = Math.imul(h ^ 8, 16777619);
   const rand = mulberry32(h);
   const ids = FOODS.map((f) => f.id);
   for (let i = ids.length - 1; i > 0; i--) {
     const j = Math.floor(rand() * (i + 1));
     [ids[i], ids[j]] = [ids[j], ids[i]];
   }
-  const n = 3 + (rand() < 0.5 ? 1 : 0);
-  return ids.slice(0, n);
+  return ids.slice(0, 3);
 }
 
 export function foodById(id) {
